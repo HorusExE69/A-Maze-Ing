@@ -22,9 +22,10 @@ class MlxDisplay(Display):
         end: Point | list[int],
         motif_coords: list[Point],
         path: str,
+        chars: dict[str, str],
         title: str = "A-Maze-Ing"
     ) -> None:
-        super().__init__(filename, start, end, motif_coords, path)
+        super().__init__(filename, start, end, motif_coords, path, chars)
         self.title = title
         self.mlx = Mlx()
         self.mlx_ptr = self.mlx.mlx_init()

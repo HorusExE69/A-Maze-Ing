@@ -1,11 +1,8 @@
-from sys import argv, exit, stderr
+from sys import argv, exit
 from time import sleep
-from ansi_code import get_ansi, get_error
+from ansi_code import get_error
 from maze import generate_maze
-from display.terminal_display import get_chars, display_maze
-from display.terminal_menu import (
-    parse_menu, print_rerun, clean, ask_custom_config
-)
+from display import TerminalDisplay
 
 
 class UsageError(Exception):
@@ -15,13 +12,8 @@ class UsageError(Exception):
         )
 
 
-# -------------------------
-# Main
-# -------------------------
-
-
 def main() -> None:
-    if len(argv) != 2:
+    if len(argv) not in (2, 3):
         raise UsageError()
 
     is_path_visible = True
@@ -29,10 +21,7 @@ def main() -> None:
     motif_color = "red"
     path_color = "blue"
 
-    print(get_ansi(
-        "Welcome to our Amazing A-Maze-Ing!\n",
-        "bold", "green"
-    ))
+    TerminalDisplay.print_welcome()
 
     # Generate the maze only once initially
     maze, motif_coords, path_str = generate_maze(argv[1], 0)
@@ -40,19 +29,27 @@ def main() -> None:
     while True:
 
         # Rebuild the display using the existing maze
-        chars = get_chars(
+        chars = TerminalDisplay.get_chars(
             is_path_visible,
             wall_color,
             motif_color,
             path_color
         )
 
-        str_map = display_maze(maze, motif_coords, path_str, chars)
+        displayer = TerminalDisplay(
+            maze.get_file,
+            maze.get_start_pos,
+            maze.get_end_pos,
+            motif_coords,
+            path_str,
+            chars
+        )
+        str_map = displayer.print_map()
 
         sleep(1)
 
         (action, is_path_visible,
-         wall_color, motif_color, path_color) = parse_menu(
+         wall_color, motif_color, path_color) = TerminalDisplay.parse_menu(
             is_path_visible,
             wall_color,
             motif_color,
@@ -63,27 +60,25 @@ def main() -> None:
             break
 
         elif action == "regenerate":
-            print_rerun()
+            TerminalDisplay.print_rerun()
 
             maze, motif_coords, path_str = generate_maze(argv[1], 1)
 
         elif action == "write":
-            filename = input(get_ansi(
-                "In which file do you want to write the maze? ",
-                "blue"))
+            filename = TerminalDisplay.ask_filename()
 
             with open(filename, "w") as f:
-                f.write(clean(str_map))
+                f.write(TerminalDisplay.clean(str_map))
 
         elif action == "custom":
-            overrides = ask_custom_config(maze)
+            overrides = TerminalDisplay.ask_custom_config(maze)
             try:
                 maze, motif_coords, path_str = generate_maze(
                     argv[1], 1, overrides
                 )
-                print_rerun()
+                TerminalDisplay.print_rerun()
             except (OSError, ValueError) as e:
-                print(get_error(f"Error: {e}"), file=stderr)
+                TerminalDisplay.print_error(f"Error: {e}")
 
 
 if __name__ == "__main__":
@@ -91,16 +86,16 @@ if __name__ == "__main__":
         main()
 
     except UsageError as e:
-        print(get_error(e), file=stderr)
+        TerminalDisplay.print_error(e)
         exit(1)
 
     except (OSError, ValueError) as e:
-        print(get_error(f"Error: {e}"), file=stderr)
+        TerminalDisplay.print_error(f"Error: {e}")
         exit(1)
 
     except KeyboardInterrupt:
-        print(get_error("\n\nUser manually stopped the program."))
+        TerminalDisplay.print_interrupt()
 
     except Exception as e:
-        print(get_error(e), file=stderr)
+        TerminalDisplay.print_error(e)
         exit(1)
