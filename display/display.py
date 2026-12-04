@@ -1,3 +1,4 @@
+"""Base display: read, validate and lay out a maze file."""
 from ansi_code import get_error
 from typedefs import Cell, Grid, Point
 from .constants import (
@@ -29,6 +30,16 @@ class Display:
         path: str,
         chars: dict[str, str]
     ) -> None:
+        """Store the maze data; the file is read later.
+
+        Args:
+            filename: Maze file written by the generator.
+            start: Entry coordinates (x, y).
+            end: Exit coordinates (x, y).
+            motif_coords: Coordinates (x, y) of the "42" cells.
+            path: Shortest path as N/E/S/W letters.
+            chars: Characters used to draw each kind of cell.
+        """
         self.filename = filename
         self.start = start
         self.end = end

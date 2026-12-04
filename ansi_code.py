@@ -1,3 +1,4 @@
+"""ANSI escape codes used to colour the terminal output."""
 ANSI_CODE: dict[str, str] = {
     # Reset
     "reset": "\033[0m",
@@ -55,6 +56,18 @@ ANSI_CODE: dict[str, str] = {
 
 
 def get_ansi(txt: str | Exception, *args: str) -> str:
+    """Wrap a text in ANSI codes, followed by a reset code.
+
+    Args:
+        txt: Text (or exception) to colour.
+        *args: Names of ANSI_CODE entries (colours, styles).
+
+    Returns:
+        The coloured text.
+
+    Raises:
+        ValueError: If a code name is not a str or is unknown.
+    """
     if not all([type(arg) is str for arg in args]):
         raise (ValueError(get_error("All values should be str")))
     if not all([arg in list(ANSI_CODE.keys()) for arg in args]):
@@ -64,4 +77,5 @@ def get_ansi(txt: str | Exception, *args: str) -> str:
 
 
 def get_error(txt: str | Exception) -> str:
+    """Return the text in bold red, for error messages."""
     return get_ansi(txt, "red", "bold")

@@ -1,3 +1,4 @@
+"""Maze generator: config parsing, generation, solving."""
 from random import choice, randint, shuffle, seed
 from sys import stderr
 from os.path import realpath
@@ -6,6 +7,12 @@ from collections import deque
 
 
 class MazeGenerator:
+    """Generate, solve and write a maze.
+
+    Each cell is an int whose bits are its closed walls (N=1, E=2, S=4,
+    W=8). Positions are stored as [row, column]; the config file and the
+    output file use x,y.
+    """
     DIRECTIONS = ((-1, 0, 1, 4), (0, 1, 2, 8), (1, 0, 4, 1), (0, -1, 8, 2))
     MANDATORY_KEYS: set[str] = {
         "WIDTH",
@@ -23,6 +30,13 @@ class MazeGenerator:
         height: int = 50,
         filename: str = "maze.txt"
     ) -> None:
+        """Create a generator with default settings.
+
+        Args:
+            width: Number of columns.
+            height: Number of rows.
+            filename: Output file.
+        """
         self.__width: int = width
         self.__height: int = height
         self.__grid: list[list[int]] = []
@@ -36,13 +50,20 @@ class MazeGenerator:
         self.__config_path: str | None = None
 
     def grid_gen(self, motif: list[str]) -> None:
+        """Create a grid with every wall closed and place the "42".
+
+        The pattern cells are marked -1 so that the generation skips them.
+        If the maze is too small, the pattern is skipped with a message.
+
+        Args:
+            motif: Pattern rows, '#' for a closed cell.
+        """
         m_w = len(motif[0])
         m_h = len(motif)
 
         self.__grid = [
-            [15 for dx in range(self.__width)] for dy in range(self.__height)
+            [15 for _ in range(self.__width)] for _ in range(self.__height)
         ]
-
         d_x = self.__width // 2 - (len(motif[0]) // 2)
         d_y = self.__height // 2 - (len(motif) // 2)
 
@@ -64,6 +85,7 @@ class MazeGenerator:
                     self.__grid[d_y + dy][d_x + dx] = -1
 
     def entry_and_exit(self) -> None:
+        """Pick a random entry and exit, outside the "42"."""
         stop = False
 
         while not stop:
@@ -92,6 +114,7 @@ class MazeGenerator:
                 stop = True
 
     def write_in_file(self) -> None:
+        """Write the grid in the output file, one hex digit per cell."""
         with open(self.__filename, "w", encoding="utf-8") as f:
             for i in range(len(self.__grid)):
                 f.write(
@@ -101,6 +124,11 @@ class MazeGenerator:
                 f.write("\n")
 
     def write_eof(self) -> str:
+        """Append the entry, the exit and the path to the output file.
+
+        Returns:
+            The path as N/E/S/W letters.
+        """
         with open(self.__filename, "a", encoding="utf-8") as f:
             f.write("\n")
             f.write(f"{self.__entry[1]},{self.__entry[0]}\n")
@@ -122,6 +150,10 @@ class MazeGenerator:
         return path_str
 
     def path_gen(self) -> None:
+        """Carve a perfect maze with an iterative backtracker.
+
+        Uses the seed if one is set, and saves the entry-to-exit path.
+        """
         stack: list[list[int]] = [list(self.__entry)]
 
         if self.__seed is not None:
@@ -154,12 +186,22 @@ class MazeGenerator:
                 stack.pop()
 
     def close_motif(self) -> None:
+        """Turn the "42" cells (-1) back into closed cells (15)."""
         for row in range(self.__height):
             for col in range(self.__width):
                 if self.__grid[row][col] == -1:
                     self.__grid[row][col] = 15
 
     def __set_option(self, key: str, value: str) -> None:
+        """Check one config value and store it.
+
+        Args:
+            key: Config key (WIDTH, ENTRY, ...).
+            value: Value as written in the config.
+
+        Raises:
+            ValueError: If the key is unknown or the value invalid.
+        """
         if key not in MazeGenerator.ALLOWED_KEYS:
             raise ValueError(f"Unknown configuration key: {key}")
 
@@ -208,6 +250,16 @@ class MazeGenerator:
             self.__seed = int(value)
 
     def parse_config(self, filename: str) -> None:
+        """Read and apply a KEY=VALUE configuration file.
+
+        Args:
+            filename: Path of the configuration file.
+
+        Raises:
+            ValueError: On a bad line, an unknown, duplicate or missing key,
+                or an invalid value.
+            OSError: If the file cannot be read.
+        """
         self.__config_path = filename
         self.__file_config = {}
         seen: set[str] = set()
@@ -242,11 +294,24 @@ class MazeGenerator:
                 "Missing configuration keys: " + ", ".join(missing)))
 
     def custom_config(self, **kwargs: str | int | bool) -> None:
+        """Override some config values (others are kept).
+
+        Args:
+            **kwargs: Config keys (any case) and their new values.
+
+        Raises:
+            ValueError: If a key is unknown or a value invalid.
+        """
         for key, value in kwargs.items():
             key = key.upper()
             self.__set_option(key, str(value))
 
     def reset_config(self) -> None:
+        """Go back to the values of the config file.
+
+        Raises:
+            ValueError: If no config file was loaded.
+        """
         if not self.__file_config:
             raise ValueError("No configuration file loaded")
 
@@ -259,6 +324,12 @@ class MazeGenerator:
         self.__path = []
 
     def check_entry_exit(self) -> None:
+        """Check that the entry and the exit are valid.
+
+        Raises:
+            ValueError: If one is out of the maze, on the "42", or if both
+                are the same cell.
+        """
         if self.__entry[0] not in range(self.__height) or \
            self.__entry[1] not in range(self.__width):
             raise ValueError(
@@ -282,10 +353,17 @@ class MazeGenerator:
             )
 
     def __is_dead_end(self, r: int, c: int) -> bool:
+        """Return True if the cell has exactly 3 closed walls."""
         value = self.__grid[r][c]
         return value != -1 and bin(value).count("1") == 3
 
     def __is_open_square(self, r: int, c: int) -> bool:
+        """Return True if the 3x3 square at (r, c) has no inner wall.
+
+        Args:
+            r: Row of the top-left cell.
+            c: Column of the top-left cell.
+        """
         if r < 0 or c < 0:
             return False
         if r + 2 >= self.__height or c + 2 >= self.__width:
@@ -313,6 +391,7 @@ class MazeGenerator:
         return True
 
     def __is_in_open_square(self, r: int, c: int) -> bool:
+        """Return True if the cell belongs to a fully open 3x3 square."""
         for row in range(r - 2, r + 1):
             for col in range(c - 2, c + 1):
                 if self.__is_open_square(row, col):
@@ -320,6 +399,11 @@ class MazeGenerator:
         return False
 
     def braid(self) -> None:
+        """Remove dead ends by opening one more wall in each of them.
+
+        Used for PERFECT=False. A wall is opened back if it would create a
+        3x3 open area.
+        """
         for r in range(self.__height):
             for c in range(self.__width):
                 if not self.__is_dead_end(r, c):
@@ -365,6 +449,7 @@ class MazeGenerator:
                         break
 
     def solve(self) -> None:
+        """Find the shortest entry-to-exit path (BFS) and store it."""
         ex, ey = self.__entry
         end_r, end_c = self.__end
         end: tuple[int, int] = (end_r, end_c)
@@ -400,36 +485,44 @@ class MazeGenerator:
                     queue.append((row, col))
 
     def randomize_seed(self) -> None:
+        """Pick a new random seed."""
         self.__seed = randint(0, 2**32 - 1)
 
     # Getters
 
     @property
     def get_width(self) -> int:
+        """Number of columns."""
         return self.__width
 
     @property
     def get_height(self) -> int:
+        """Number of rows."""
         return self.__height
 
     @property
     def get_start_pos(self) -> list[int]:
+        """Entry position as [row, column]."""
         return self.__entry
 
     @property
     def get_end_pos(self) -> list[int]:
+        """Exit position as [row, column]."""
         return self.__end
 
     @property
     def get_file(self) -> str:
+        """Output file name."""
         return self.__filename
 
     @property
     def perfect_mode(self) -> bool:
+        """True if the maze must be perfect."""
         return self.__perfect
 
     @property
     def get_motif_coords(self) -> list[tuple[int, int]]:
+        """Coordinates (x, y) of the "42" cells (before close_motif)."""
         coords: list[tuple[int, int]] = []
         for y in range(len(self.__grid)):
             for x in range(len(self.__grid[y])):

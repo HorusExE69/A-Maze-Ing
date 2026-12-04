@@ -1,3 +1,4 @@
+"""High-level helper that runs the whole generation."""
 from .MazeGenerator import MazeGenerator
 
 
@@ -6,6 +7,16 @@ def generate_maze(
     reset_seed: int,
     overrides: dict[str, str] | None = None
 ) -> tuple[MazeGenerator, list[tuple[int, int]], str]:
+    """Read the config, generate and solve a maze, and write it.
+
+    Args:
+        config_file: Path of the configuration file.
+        reset_seed: If non-zero, use a new random seed (regeneration).
+        overrides: Config values replacing those of the file.
+
+    Returns:
+        The generator, the "42" coordinates (x, y) and the path letters.
+    """
 
     motif = [
         "#.#.###",

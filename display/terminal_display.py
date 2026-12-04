@@ -1,3 +1,4 @@
+"""Terminal display of the maze and its menu."""
 from sys import stderr
 from time import sleep
 from ansi_code import get_ansi, get_error
@@ -44,6 +45,17 @@ class TerminalDisplay(Display):
         motif_color: str,
         path_color: str
     ) -> dict[str, str]:
+        """Build the coloured characters used to draw the maze.
+
+        Args:
+            is_path_visible: Whether the solution path is drawn.
+            wall_color: ANSI colour of the walls.
+            motif_color: ANSI colour of the "42" pattern.
+            path_color: ANSI colour of the path.
+
+        Returns:
+            The characters, by kind of cell.
+        """
 
         return {
             "BORDER_CHAR": get_ansi("#", wall_color),
@@ -62,6 +74,14 @@ class TerminalDisplay(Display):
         motif_color: str,
         path_color: str
     ) -> None:
+        """Print the menu with the current colours.
+
+        Args:
+            is_path_visible: Whether the solution path is drawn.
+            wall_color: Current wall colour.
+            motif_color: Current "42" colour.
+            path_color: Current path colour.
+        """
 
         txt = get_ansi(
             "\nNow that the maze just displays, "
@@ -114,6 +134,11 @@ class TerminalDisplay(Display):
 
     @staticmethod
     def choose_color() -> str:
+        """Ask the user to pick a colour until the answer is valid.
+
+        Returns:
+            The chosen colour name.
+        """
         print(get_ansi("\nAvailable colors:", "bold", "cyan"))
 
         for index, color in enumerate(TerminalDisplay.COLORS, start=1):
@@ -135,6 +160,14 @@ class TerminalDisplay(Display):
 
     @staticmethod
     def ask_custom_config(maze: MazeGenerator) -> dict[str, str]:
+        """Ask the user for config values to override.
+
+        Args:
+            maze: Current maze, used to show the current values.
+
+        Returns:
+            The keys the user filled in, with their new values.
+        """
         start = maze.get_start_pos
         fields = [
             ("WIDTH", "Width", str(maze.get_width)),
@@ -161,6 +194,17 @@ class TerminalDisplay(Display):
         motif_color: str,
         path_color: str
     ) -> tuple[str, bool, str, str, str]:
+        """Show the menu and handle the user's choice.
+
+        Args:
+            is_path_visible: Whether the solution path is drawn.
+            wall_color: Current wall colour.
+            motif_color: Current "42" colour.
+            path_color: Current path colour.
+
+        Returns:
+            The action to perform and the (possibly updated) display options.
+        """
 
         while True:
             TerminalDisplay.display_menu(
@@ -246,6 +290,7 @@ class TerminalDisplay(Display):
 
     @staticmethod
     def print_rerun() -> None:
+        """Tell the user that a new maze is being generated."""
         print(get_ansi("The program will rerun", "green", "bold"), end="")
 
         for _ in range(3):
@@ -255,6 +300,14 @@ class TerminalDisplay(Display):
 
     @staticmethod
     def clean(str_map: list[str]) -> str:
+        """Remove the ANSI codes from a displayed map.
+
+        Args:
+            str_map: Rows of the map, with ANSI codes.
+
+        Returns:
+            The plain-text map, one row per line.
+        """
         clean_map: list[str] = []
         for row in str_map:
             clean_row = ""
@@ -277,6 +330,7 @@ class TerminalDisplay(Display):
 
     @staticmethod
     def print_welcome() -> None:
+        """Print the welcome message."""
         print(get_ansi(
             "Welcome to our Amazing A-Maze-Ing!\n",
             "bold", "green"
@@ -284,14 +338,21 @@ class TerminalDisplay(Display):
 
     @staticmethod
     def ask_filename() -> str:
+        """Ask the name of the file to write the maze into.
+
+        Returns:
+            The file name typed by the user.
+        """
         return input(get_ansi(
             "In which file do you want to write the maze? ",
             "blue"))
 
     @staticmethod
     def print_error(error: str | Exception) -> None:
+        """Print an error message in red on stderr."""
         print(get_error(error), file=stderr)
 
     @staticmethod
     def print_interrupt() -> None:
+        """Tell the user the program was stopped (Ctrl+C)."""
         print(get_error("\n\nUser manually stopped the program."))

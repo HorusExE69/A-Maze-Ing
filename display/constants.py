@@ -1,3 +1,4 @@
+"""Direction and positioning constants for the displays."""
 from typedefs import Point
 
 # Directions Constants

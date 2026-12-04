@@ -1,3 +1,4 @@
+"""Entry point of A-Maze-ing: generate a maze and display it."""
 from sys import argv, exit
 from time import sleep
 from ansi_code import get_error
@@ -5,11 +6,16 @@ from maze import generate_maze
 from display import TerminalDisplay, MlxDisplay
 from typedefs import Point
 
+
 class UsageError(Exception):
+    """Raised when the program is called with bad arguments."""
+
     def __init__(self) -> None:
+        """Build the error with the usage message."""
         super().__init__(
             get_error("Usage: python3 a_maze_ing.py <config_file>")
         )
+
 
 def load_maze(
     reset_seed: int
@@ -20,7 +26,13 @@ def load_maze(
     ey, ex = maze.get_end_pos
     return maze.get_file, (sx, sy), (ex, ey), motif_coords, path_str
 
+
 def main() -> None:
+    """Parse the arguments, generate the maze and run a display.
+
+    Raises:
+        UsageError: If the number of arguments is wrong.
+    """
     if len(argv) not in (2, 3):
         raise UsageError()
 
@@ -28,7 +40,7 @@ def main() -> None:
         filename, start, end, motif_coords, path_str = load_maze(0)
         MlxDisplay(
             filename, start, end, motif_coords, path_str, {},
-            regenerate=lambda : load_maze(1)
+            regenerate=lambda: load_maze(1)
         ).run()
         return
 

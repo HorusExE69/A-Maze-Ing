@@ -1,3 +1,4 @@
+"""MiniLibX (graphical window) display of the maze."""
 from typing import Callable
 from mlx import Mlx
 from mlx_utils import Key
@@ -37,8 +38,24 @@ class MlxDisplay(Display):
         path: str,
         chars: dict[str, str],
         title: str = "A-Maze-Ing",
-        regenerate: Callable[[], tuple[str, Point, Point, list[Point], str]] | None = None
+        regenerate: Callable[[], tuple[str, Point,
+                                       Point, list[Point], str]] | None = None
     ) -> None:
+        """Open the MiniLibX connection and the window.
+
+        Args:
+            filename: Maze file written by the generator.
+            start: Entry coordinates (x, y).
+            end: Exit coordinates (x, y).
+            motif_coords: Coordinates (x, y) of the "42" cells.
+            path: Shortest path as N/E/S/W letters.
+            chars: Unused here (needed by the base class).
+            title: Window title.
+            regenerate: Function returning the data of a new maze (R key).
+
+        Raises:
+            ValueError: If MiniLibX or the window cannot be created.
+        """
         super().__init__(filename, start, end, motif_coords, path, chars)
         self.title = title
         self.mlx = Mlx()
@@ -58,12 +75,12 @@ class MlxDisplay(Display):
 
         # 33 = ClientMessage (window close button)
         self.mlx.mlx_hook(self.win, 33, 0, self.close, None)
-            
+
         self.regenerate = regenerate
         self.show_path = True
         self.wall_index = 0
         self.motif_index = 0
-        
+
         self.img: int | None = None
         self.menu_img: int | None = None
         self.data: memoryview = memoryview(b"")
@@ -71,31 +88,30 @@ class MlxDisplay(Display):
         self.img_width = 0
         self.img_height = 0
         self.cell = 0
-        self.wall = 0 
-        
+        self.wall = 0
+
         self.dirty = False
         self.need_clear = False
-        
-    
+
     def load(self) -> None:
         """Read the maze file, then compute the cell size and the image."""
         self.parse_file()
         self.validate_hints()
         self.validate_point(self.start)
         self.validate_point(self.end)
-        
-        cols, rows  = len(self.hints[0]), len(self.hints)
+
+        cols, rows = len(self.hints[0]), len(self.hints)
         usable_w = self.win_width - 2 * self.MARGIN
         usable_h = self.win_height - 2 * self.MARGIN - self.MENU_HEIGHT
         self.cell = max(4, min(usable_w // cols, usable_h // rows))
         self.wall = max(1, self.cell // 8)
-        
+
         width = cols * self.cell + self.wall
         height = rows * self.cell + self.wall
         if self.img is None or (width, height) != (self.img_width,
-                                                    self.img_height):
+                                                   self.img_height):
             if self.img is not None:
-                self.mlx.mlx_destroy_image(self.mlx_ptr, self.img)                                                        
+                self.mlx.mlx_destroy_image(self.mlx_ptr, self.img)
             self.img = self.mlx.mlx_new_image(self.mlx_ptr, width, height)
             self.need_clear = True
             if not self.img:
@@ -103,8 +119,8 @@ class MlxDisplay(Display):
             self.img_width, self.img_height = width, height
             self.data, _, self.size_line, _ = self.mlx.mlx_get_data_addr(
                 self.img
-            ) 
-    
+            )
+
     def create_menu_image(self) -> None:
         """Create a background-coloured image used to erase the menu text."""
         self.menu_img = self.mlx.mlx_new_image(
@@ -115,7 +131,7 @@ class MlxDisplay(Display):
         data, _, size_line, _ = self.mlx.mlx_get_data_addr(self.menu_img)
         pixels = size_line * self.MENU_HEIGHT // 4
         data[:pixels * 4] = self.BACKGROUND.to_bytes(4, "little") * pixels
-    
+
     def fill_rect(self, x: int, y: int, w: int, h: int, color: int) -> None:
         """Paint a rectangle of the image (clipped to the image)."""
         x0, y0 = max(0, x), max(0, y)
@@ -127,7 +143,7 @@ class MlxDisplay(Display):
         for line in range(y0, y1):
             start = line * self.size_line + x0 * 4
             self.data[start:start + len(row)] = row
-        
+
     def fill_cell(self, x: int, y: int, color: int, inset: int = 0) -> None:
         """Paint the inside of a maze cell, `inset` pixels from its walls."""
         pad = self.wall + inset
@@ -138,8 +154,8 @@ class MlxDisplay(Display):
     def center(self, x: int, y: int) -> Point:
         """Pixel coordinates of the center of a maze cell."""
         half = (self.cell + self.wall) // 2
-        return x * self.cell + half, y * self.cell + half     
-        
+        return x * self.cell + half, y * self.cell + half
+
     def draw_walls(self) -> None:
         """Draw every closed wall of every cell."""
         color = self.WALL_COLORS[self.wall_index]
@@ -155,21 +171,21 @@ class MlxDisplay(Display):
                     self.fill_rect(px, py, t, c + t, color)
                 if hint["east"]:
                     self.fill_rect(px + c, py, t, c + t, color)
-                    
-    
+
     def draw_solution(self) -> None:
         """Draw the shortest path as a thick line between cell centers."""
-        moves = {"N": (0, -1), "S": (0, 1), "E": (1, 0), "W": (-1,0)}
+        moves = {"N": (0, -1), "S": (0, 1), "E": (1, 0), "W": (-1, 0)}
         thick = max(2, self.cell // 4)
-        x,y = self.start
+        x, y = self.start
         for letters in self.path:
             dx, dy = moves[letters]
             ax, ay = self.center(x, y)
             x, y = x + dx, y + dy
             bx, by = self.center(x, y)
             left, top = min(ax, bx) - thick // 2, min(ay, by) - thick // 2
-            self.fill_rect(left, top, abs(bx - ax) + thick, abs(by - ay) + thick, self.PATH_COLOR)
-            
+            self.fill_rect(left, top, abs(bx - ax) + thick,
+                           abs(by - ay) + thick, self.PATH_COLOR)
+
     def draw(self) -> None:
         """Draw the whole maze into the image."""
         self.mlx.mlx_sync(self.mlx_ptr, Mlx.SYNC_IMAGE_WRITABLE, self.img)
@@ -185,8 +201,7 @@ class MlxDisplay(Display):
         self.fill_cell(sx, sy, self.START_COLOR, inset)
         self.fill_cell(ex, ey, self.END_COLOR, inset)
         self.draw_walls()
-    
-    
+
     def show(self) -> None:
         """Put the image and the menu text in the window."""
         if self.img is None:
@@ -211,12 +226,12 @@ class MlxDisplay(Display):
             "[R] Regenerate [P] Show/Hide path [C] Wall colour   "
             "[M] 42 Colour [Q] Quit"
         )
-    
+
     def refresh(self) -> None:
         """Redraw the image and show it."""
         self.draw()
         self.show()
-    
+
     def on_key(self, keycode: int, param: object) -> None:
         """Handle a key press."""
         if keycode in (Key.Escape, Key.q_key):
@@ -238,17 +253,16 @@ class MlxDisplay(Display):
             return
         self.dirty = True
 
-    
     def on_expose(self, param: object) -> None:
         """Put the image back when the window has been hidden."""
         self.show()
-        
+
     def on_loop(self, param: object) -> None:
         """Redraw at most once per loop turn, only if something changed."""
         if self.dirty:
             self.dirty = False
             self.refresh()
-                        
+
     def close(self, param: object = None) -> None:
         """Leave the MiniLibX loop (window close button)."""
         self.mlx.mlx_loop_exit(self.mlx_ptr)
