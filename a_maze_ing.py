@@ -2,8 +2,8 @@ from sys import argv, exit
 from time import sleep
 from ansi_code import get_error
 from maze import generate_maze
-from display import TerminalDisplay
-
+from display import TerminalDisplay, MlxDisplay
+from typedefs import Point
 
 class UsageError(Exception):
     def __init__(self) -> None:
@@ -11,10 +11,26 @@ class UsageError(Exception):
             get_error("Usage: python3 a_maze_ing.py <config_file>")
         )
 
+def load_maze(
+    reset_seed: int
+) -> tuple[str, Point, Point, list[Point], str]:
+    """Generate a maze and return the data needed by MlxDisplay."""
+    maze, motif_coords, path_str = generate_maze(argv[1], reset_seed)
+    sy, sx = maze.get_start_pos
+    ey, ex = maze.get_end_pos
+    return maze.get_file, (sx, sy), (ex, ey), motif_coords, path_str
 
 def main() -> None:
     if len(argv) not in (2, 3):
         raise UsageError()
+
+    if len(argv) == 3 and argv[2] == "mlx":
+        filename, start, end, motif_coords, path_str = load_maze(0)
+        MlxDisplay(
+            filename, start, end, motif_coords, path_str, {},
+            regenerate=lambda : load_maze(1)
+        ).run()
+        return
 
     is_path_visible = True
     wall_color = "black"
