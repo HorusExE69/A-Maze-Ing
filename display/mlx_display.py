@@ -4,6 +4,7 @@ from mlx import Mlx
 from mlx_utils import Key
 from typedefs import Point
 from .display import Display
+from time import monotonic
 
 
 class MlxDisplay(Display):
@@ -28,6 +29,8 @@ class MlxDisplay(Display):
 
     MARGIN = 20
     MENU_HEIGHT = 50
+
+    MIN_REDRAW_DELAY = 0.1
 
     def __init__(
         self,
@@ -82,7 +85,6 @@ class MlxDisplay(Display):
         self.motif_index = 0
 
         self.img: int | None = None
-        self.menu_img: int | None = None
         self.data: memoryview = memoryview(b"")
         self.size_line = 0
         self.img_width = 0
@@ -91,7 +93,7 @@ class MlxDisplay(Display):
         self.wall = 0
 
         self.dirty = False
-        self.need_clear = False
+        self.last_draw = 0.0
 
     def load(self) -> None:
         """Read the maze file, then compute the cell size and the image."""
@@ -113,24 +115,12 @@ class MlxDisplay(Display):
             if self.img is not None:
                 self.mlx.mlx_destroy_image(self.mlx_ptr, self.img)
             self.img = self.mlx.mlx_new_image(self.mlx_ptr, width, height)
-            self.need_clear = True
             if not self.img:
                 raise ValueError("Unable to create the image")
             self.img_width, self.img_height = width, height
             self.data, _, self.size_line, _ = self.mlx.mlx_get_data_addr(
                 self.img
             )
-
-    def create_menu_image(self) -> None:
-        """Create a background-coloured image used to erase the menu text."""
-        self.menu_img = self.mlx.mlx_new_image(
-            self.mlx_ptr, self.win_width, self.MENU_HEIGHT
-        )
-        if not self.menu_img:
-            raise ValueError("Unable to create the menu image")
-        data, _, size_line, _ = self.mlx.mlx_get_data_addr(self.menu_img)
-        pixels = size_line * self.MENU_HEIGHT // 4
-        data[:pixels * 4] = self.BACKGROUND.to_bytes(4, "little") * pixels
 
     def fill_rect(self, x: int, y: int, w: int, h: int, color: int) -> None:
         """Paint a rectangle of the image (clipped to the image)."""
@@ -188,7 +178,6 @@ class MlxDisplay(Display):
 
     def draw(self) -> None:
         """Draw the whole maze into the image."""
-        self.mlx.mlx_sync(self.mlx_ptr, Mlx.SYNC_IMAGE_WRITABLE, self.img)
         self.fill_rect(0, 0, self.img_width, self.img_height,
                        self.BACKGROUND)
         motif_color = self.MOTIF_COLORS[self.motif_index]
@@ -202,29 +191,24 @@ class MlxDisplay(Display):
         self.fill_cell(ex, ey, self.END_COLOR, inset)
         self.draw_walls()
 
+    def show_menu(self) -> None:
+        off_x = (self.win_width - self.img_width) // 2
+        off_y = self.MARGIN
+        text_y = off_y + self.img_height + 20
+        self.mlx.mlx_string_put(
+            self.mlx_ptr, self.win, off_x, text_y, self.TEXT_COLOR,
+            "[R] Regenerate [P] Show/Hide path [C] Wall colour   "
+            "[M] 42 Colour [Q] Quit"
+        )
+
     def show(self) -> None:
         """Put the image and the menu text in the window."""
         if self.img is None:
             return
         off_x = (self.win_width - self.img_width) // 2
         off_y = self.MARGIN
-        if self.need_clear:
-            self.need_clear = False
-            self.mlx.mlx_clear_window(self.mlx_ptr, self.win)
-            self.mlx.mlx_sync(self.mlx_ptr, Mlx.SYNC_WIN_COMPLETED, self.win)
         self.mlx.mlx_put_image_to_window(
             self.mlx_ptr, self.win, self.img, off_x, off_y
-        )
-        text_y = off_y + self.img_height + 20
-        if self.menu_img is not None:
-            self.mlx.mlx_put_image_to_window(
-                self.mlx_ptr, self.win, self.menu_img, 0,
-                off_y + self.img_height
-            )
-        self.mlx.mlx_string_put(
-            self.mlx_ptr, self.win, off_x, text_y, self.TEXT_COLOR,
-            "[R] Regenerate [P] Show/Hide path [C] Wall colour   "
-            "[M] 42 Colour [Q] Quit"
         )
 
     def refresh(self) -> None:
@@ -258,9 +242,11 @@ class MlxDisplay(Display):
         self.show()
 
     def on_loop(self, param: object) -> None:
-        """Redraw at most once per loop turn, only if something changed."""
-        if self.dirty:
+        """Redraw if something changed, at most every MIN_REDRAW_DELAY."""
+        elapsed = monotonic() - self.last_draw
+        if self.dirty and elapsed >= self.MIN_REDRAW_DELAY:
             self.dirty = False
+            self.last_draw = monotonic()
             self.refresh()
 
     def close(self, param: object = None) -> None:
@@ -270,14 +256,12 @@ class MlxDisplay(Display):
     def run(self) -> None:
         """Draw the maze, start the MiniLibX loop, then free the resources."""
         self.load()
-        self.create_menu_image()
         self.refresh()
+        self.show_menu()
         self.mlx.mlx_key_hook(self.win, self.on_key, None)
         self.mlx.mlx_expose_hook(self.win, self.on_expose, None)
         self.mlx.mlx_loop_hook(self.mlx_ptr, self.on_loop, None)
         self.mlx.mlx_loop(self.mlx_ptr)
-        if self.menu_img is not None:
-            self.mlx.mlx_destroy_image(self.mlx_ptr, self.menu_img)
         if self.img is not None:
             self.mlx.mlx_destroy_image(self.mlx_ptr, self.img)
         self.mlx.mlx_destroy_window(self.mlx_ptr, self.win)
