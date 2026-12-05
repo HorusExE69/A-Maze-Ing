@@ -3,8 +3,12 @@
 from random import choice, randint, shuffle, seed
 from sys import stderr
 from os.path import realpath
-from ansi_code import get_error
 from collections import deque
+
+
+def get_error(message: str) -> str:
+    """Return a plain error message without project-specific formatting."""
+    return message
 
 
 class MazeGenerator:
@@ -497,6 +501,21 @@ class MazeGenerator:
     def randomize_seed(self) -> None:
         """Pick a new random seed."""
         self.__seed = randint(0, 2**32 - 1)
+
+    # Public data accessors
+
+    @property
+    def grid(self) -> list[list[int]]:
+        """Return a copy of the maze grid.
+
+        Each cell is an integer bitmask: N=1, E=2, S=4, W=8.
+        """
+        return [row.copy() for row in self.__grid]
+
+    @property
+    def path(self) -> list[list[int]]:
+        """Return a copy of the entry-to-exit path as [row, column]."""
+        return [position.copy() for position in self.__path]
 
     # Getters
 

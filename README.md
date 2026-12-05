@@ -96,8 +96,27 @@ for a shortest path on a grid where every move costs 1.
 
 ## Reusable code
 
-The generation logic is a single class, `MazeGenerator`, in the standalone
-`maze` package. It can be imported in another project:
+The maze generation and solving logic is provided by the reusable `mazegen`
+Python distribution. The importable Python module is named `maze`. It can be
+installed in another project with `pip` and does not depend on the display,
+MiniLibX or the project's `ansi_code.py`.
+
+### Build and install
+
+From the repository root, build the wheel with:
+
+```bash
+python -m pip install --upgrade build
+python -m build --wheel
+```
+
+Install the generated wheel (the build output is placed in `dist/`):
+
+```bash
+pip install dist/mazegen-1.0.0-py3-none-any.whl
+```
+
+### Basic usage
 
 ```python
 from maze import MazeGenerator
@@ -105,28 +124,37 @@ from maze import MazeGenerator
 motif = ["#.#.###", "#.#...#", "###.###", "..#.#..", "..#.###"]
 
 gen = MazeGenerator()
-gen.parse_config("config.txt")             # or only custom values:
-gen.custom_config(width=30, height=20, seed=4, perfect=False)
-gen.grid_gen(motif)                        # empty grid + "42"
+gen.custom_config(width=30, height=20, seed=4, perfect=True)
+gen.grid_gen(motif)
 gen.check_entry_exit()
-gen.path_gen()                             # perfect maze
-if not gen.perfect_mode:
-    gen.braid()                            # loops, no dead ends
+gen.path_gen()
 gen.close_motif()
-gen.solve()                                # shortest path (BFS)
-gen.write_in_file()                        # hex grid
-path = gen.write_eof()                     # entry, exit, path -> "EESSW..."
+
+maze_structure = gen.grid  # list of rows containing integer wall bitmasks
+solution = gen.path         # list of [row, column] positions
+gen.write_in_file()
+solution_directions = gen.write_eof()  # N/E/S/W path string; appends metadata
 ```
 
-- **Custom parameters**: `custom_config(**kwargs)` overrides any key (size,
-  entry, exit, seed, ...); `reset_config()` goes back to the file values.
-- **Structure and solution**: the maze is written to `OUTPUT_FILE` (format
-  above); `write_eof()` returns the solution as a string of `N/E/S/W`;
-  `get_width`, `get_height`, `get_start_pos`, `get_end_pos` and
-  `get_motif_coords` give the main information.
+### Parameters and returned data
 
-`generate_maze(config_file, reset_seed, overrides)` in `maze/generation.py`
-runs all these steps at once.
+- **Custom parameters**: `custom_config(**kwargs)` accepts configuration keys
+  such as `width`, `height`, `seed`, `entry`, `exit`, `perfect` and
+  `output_file`. Values are validated using the same rules as the config file.
+- **Structure**: `gen.grid` returns a defensive copy of the grid. Each cell is
+  an integer bitmask for closed walls: north=1, east=2, south=4, west=8.
+- **Solution**: `gen.path` returns a defensive copy of the solution as
+  `[row, column]` positions. `write_eof()` returns the corresponding
+  `N/E/S/W` direction string and appends the entry, exit and solution to the
+  configured output file.
+- **Dimensions and endpoints**: `get_width`, `get_height`, `get_start_pos`,
+  `get_end_pos` and `get_motif_coords` expose additional maze information.
+
+For a non-perfect maze, set `perfect=False`, call `braid()` after `path_gen()`,
+and then call `solve()` to compute the shortest solution with BFS.
+
+The convenience function `generate_maze(config_file, reset_seed, overrides)`
+is also available from `maze.generation`.
 
 ## Team and project management
 
