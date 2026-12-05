@@ -18,3 +18,4 @@ PERFECT=False
 
 # Optional keys
 SEED=42
+DISPLAY=MLX

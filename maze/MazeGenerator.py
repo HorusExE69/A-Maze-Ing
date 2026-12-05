@@ -1,4 +1,5 @@
 """Maze generator: config parsing, generation, solving."""
+
 from random import choice, randint, shuffle, seed
 from sys import stderr
 from os.path import realpath
@@ -13,6 +14,7 @@ class MazeGenerator:
     W=8). Positions are stored as [row, column]; the config file and the
     output file use x,y.
     """
+
     DIRECTIONS = ((-1, 0, 1, 4), (0, 1, 2, 8), (1, 0, 4, 1), (0, -1, 8, 2))
     MANDATORY_KEYS: set[str] = {
         "WIDTH",
@@ -22,13 +24,10 @@ class MazeGenerator:
         "OUTPUT_FILE",
         "PERFECT",
     }
-    ALLOWED_KEYS: set[str] = MANDATORY_KEYS | {"SEED"}
+    ALLOWED_KEYS: set[str] = MANDATORY_KEYS | {"SEED", "DISPLAY"}
 
     def __init__(
-        self,
-        width: int = 50,
-        height: int = 50,
-        filename: str = "maze.txt"
+        self, width: int = 50, height: int = 50, filename: str = "maze.txt"
     ) -> None:
         """Create a generator with default settings.
 
@@ -91,7 +90,7 @@ class MazeGenerator:
         while not stop:
             self.__entry = [
                 randint(0, self.__height - 1),
-                randint(0, self.__width - 1)
+                randint(0, self.__width - 1),
             ]
             if self.__grid[self.__entry[0]][self.__entry[1]] == -1:
                 continue
@@ -103,7 +102,7 @@ class MazeGenerator:
         while not stop:
             self.__end = [
                 randint(0, self.__height - 1),
-                randint(0, self.__width - 1)
+                randint(0, self.__width - 1),
             ]
             if (
                 self.__grid[self.__end[0]][self.__end[1]] == -1
@@ -118,8 +117,10 @@ class MazeGenerator:
         with open(self.__filename, "w", encoding="utf-8") as f:
             for i in range(len(self.__grid)):
                 f.write(
-                    "".join(format(valeur, "X").lower()
-                            for valeur in self.__grid[i])
+                    "".join(
+                        format(valeur, "X").lower()
+                        for valeur in self.__grid[i]
+                    )
                 )
                 f.write("\n")
 
@@ -208,33 +209,34 @@ class MazeGenerator:
         if key == "WIDTH":
             width = int(value)
             if width <= 0:
-                raise ValueError(
-                    get_error("Width must be a positive integer"))
+                raise ValueError(get_error("Width must be a positive integer"))
             self.__width = width
         elif key == "HEIGHT":
             height = int(value)
             if height <= 0:
                 raise ValueError(
-                    get_error("Height must be a positive integer"))
+                    get_error("Height must be a positive integer")
+                )
             self.__height = height
         elif key == "ENTRY":
             values = value.split(",")
             if len(values) != 2:
                 raise ValueError(
-                    get_error("Entry must be in the format 'ENTRY=x,y'"))
+                    get_error("Entry must be in the format 'ENTRY=x,y'")
+                )
             x, y = (item.strip() for item in values)
             self.__entry = [int(y), int(x)]
         elif key == "EXIT":
             values = value.split(",")
             if len(values) != 2:
                 raise ValueError(
-                    get_error("Exit must be in the format 'EXIT=x,y'"))
+                    get_error("Exit must be in the format 'EXIT=x,y'")
+                )
             x, y = (item.strip() for item in values)
             self.__end = [int(y), int(x)]
         elif key == "OUTPUT_FILE":
-            if (
-                self.__config_path is not None
-                and realpath(value) == realpath(self.__config_path)
+            if self.__config_path is not None and realpath(value) == realpath(
+                self.__config_path
             ):
                 message = (
                     "Output file cannot be the same as the configuration file"
@@ -243,8 +245,7 @@ class MazeGenerator:
             self.__filename = value
         elif key == "PERFECT":
             if value not in ("True", "False"):
-                raise ValueError(
-                    get_error("PERFECT must be True or False"))
+                raise ValueError(get_error("PERFECT must be True or False"))
             self.__perfect = value == "True"
         elif key == "SEED":
             self.__seed = int(value)
@@ -270,19 +271,22 @@ class MazeGenerator:
                 if not line or line.startswith("#"):
                     continue
                 if "=" not in line:
-                    raise ValueError(get_error(
-                        f"Invalid configuration line: {line}"))
+                    raise ValueError(
+                        get_error(f"Invalid configuration line: {line}")
+                    )
 
                 key, value = line.split("=", 1)
                 key = key.strip()
                 value = value.strip()
 
                 if key not in MazeGenerator.ALLOWED_KEYS:
-                    raise ValueError(get_error(
-                        f"Unknown configuration key: {key}"))
+                    raise ValueError(
+                        get_error(f"Unknown configuration key: {key}")
+                    )
                 if key in seen:
-                    raise ValueError(get_error(
-                        f"Duplicate configuration key: {key}"))
+                    raise ValueError(
+                        get_error(f"Duplicate configuration key: {key}")
+                    )
                 seen.add(key)
 
                 self.__set_option(key, value)
@@ -290,8 +294,9 @@ class MazeGenerator:
 
         missing = sorted(MazeGenerator.MANDATORY_KEYS - seen)
         if missing:
-            raise ValueError(get_error(
-                "Missing configuration keys: " + ", ".join(missing)))
+            raise ValueError(
+                get_error("Missing configuration keys: " + ", ".join(missing))
+            )
 
     def custom_config(self, **kwargs: str | int | bool) -> None:
         """Override some config values (others are kept).
@@ -330,26 +335,32 @@ class MazeGenerator:
             ValueError: If one is out of the maze, on the "42", or if both
                 are the same cell.
         """
-        if self.__entry[0] not in range(self.__height) or \
-           self.__entry[1] not in range(self.__width):
+        if self.__entry[0] not in range(self.__height) or self.__entry[
+            1
+        ] not in range(self.__width):
             raise ValueError(
-                get_error(f"Entry position {self.__entry} is out of bounds"))
-        elif (
-            self.__end[0] not in range(self.__height)
-            or self.__end[1] not in range(self.__width)
-        ):
+                get_error(f"Entry position {self.__entry} is out of bounds")
+            )
+        elif self.__end[0] not in range(self.__height) or self.__end[
+            1
+        ] not in range(self.__width):
             raise ValueError(
-                get_error(f"Exit position {self.__end} is out of bounds"))
+                get_error(f"Exit position {self.__end} is out of bounds")
+            )
         elif self.__grid[self.__entry[0]][self.__entry[1]] == -1:
             raise ValueError(
-                get_error(f"Entry position {self.__entry} is on the 42"))
+                get_error(f"Entry position {self.__entry} is on the 42")
+            )
         elif self.__grid[self.__end[0]][self.__end[1]] == -1:
             raise ValueError(
-                get_error(f"Exit position {self.__end} is on the 42"))
+                get_error(f"Exit position {self.__end} is on the 42")
+            )
         elif self.__entry == self.__end:
             raise ValueError(
-                get_error(f"Entry position {self.__entry} and exit position "
-                          "are the same")
+                get_error(
+                    f"Entry position {self.__entry} and exit position "
+                    "are the same"
+                )
             )
 
     def __is_dead_end(self, r: int, c: int) -> bool:
@@ -416,8 +427,7 @@ class MazeGenerator:
                     row = r + dl
                     col = c + dc
                     if not (
-                        0 <= row < self.__height
-                        and 0 <= col < self.__width
+                        0 <= row < self.__height and 0 <= col < self.__width
                     ):
                         continue
                     if self.__grid[row][col] == -1:
@@ -439,10 +449,9 @@ class MazeGenerator:
                     self.__grid[r][c] &= ~bit
                     self.__grid[row][col] &= ~bit_opp
 
-                    if (
-                        self.__is_in_open_square(r, c)
-                        or self.__is_in_open_square(row, col)
-                    ):
+                    if self.__is_in_open_square(
+                        r, c
+                    ) or self.__is_in_open_square(row, col):
                         self.__grid[r][c] |= bit
                         self.__grid[row][col] |= bit_opp
                     else:
@@ -455,8 +464,9 @@ class MazeGenerator:
         end: tuple[int, int] = (end_r, end_c)
 
         queue: deque[tuple[int, int]] = deque([(ex, ey)])
-        parent: dict[tuple[int, int], tuple[int, int]
-                     | None] = {(ex, ey): None}
+        parent: dict[tuple[int, int], tuple[int, int] | None] = {
+            (ex, ey): None
+        }
 
         while queue:
             current = queue.popleft()

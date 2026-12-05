@@ -1,4 +1,5 @@
 """Entry point of A-Maze-ing: generate a maze and display it."""
+
 from sys import argv, exit
 from time import sleep
 from ansi_code import get_error
@@ -17,9 +18,7 @@ class UsageError(Exception):
         )
 
 
-def load_maze(
-    reset_seed: int
-) -> tuple[str, Point, Point, list[Point], str]:
+def load_maze(reset_seed: int) -> tuple[str, Point, Point, list[Point], str]:
     """Generate a maze and return the data needed by MlxDisplay."""
     maze, motif_coords, path_str = generate_maze(argv[1], reset_seed)
     sy, sx = maze.get_start_pos
@@ -39,10 +38,41 @@ def main() -> None:
     if len(argv) == 3 and argv[2] == "mlx":
         filename, start, end, motif_coords, path_str = load_maze(0)
         MlxDisplay(
-            filename, start, end, motif_coords, path_str, {},
-            regenerate=lambda: load_maze(1)
+            filename,
+            start,
+            end,
+            motif_coords,
+            path_str,
+            {},
+            regenerate=lambda: load_maze(1),
         ).run()
         return
+
+    with open(argv[1], "r") as config_file:
+        for line in config_file:
+            line = line.strip()
+
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+
+            key, value = line.split("=", 1)
+
+            key = key.strip()
+            value = value.strip()
+
+            if key == "DISPLAY" and value.lower() == "mlx":
+                filename, start, end, motif_coords, path_str = load_maze(0)
+
+                MlxDisplay(
+                    filename,
+                    start,
+                    end,
+                    motif_coords,
+                    path_str,
+                    {},
+                    regenerate=lambda: load_maze(1),
+                ).run()
+                return
 
     is_path_visible = True
     wall_color = "black"
@@ -58,10 +88,7 @@ def main() -> None:
 
         # Rebuild the display using the existing maze
         chars = TerminalDisplay.get_chars(
-            is_path_visible,
-            wall_color,
-            motif_color,
-            path_color
+            is_path_visible, wall_color, motif_color, path_color
         )
 
         displayer = TerminalDisplay(
@@ -70,18 +97,16 @@ def main() -> None:
             maze.get_end_pos,
             motif_coords,
             path_str,
-            chars
+            chars,
         )
         str_map = displayer.print_map()
 
         sleep(1)
 
-        (action, is_path_visible,
-         wall_color, motif_color, path_color) = TerminalDisplay.parse_menu(
-            is_path_visible,
-            wall_color,
-            motif_color,
-            path_color
+        action, is_path_visible, wall_color, motif_color, path_color = (
+            TerminalDisplay.parse_menu(
+                is_path_visible, wall_color, motif_color, path_color
+            )
         )
 
         if action == "quit":
