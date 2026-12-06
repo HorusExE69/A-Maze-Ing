@@ -1,10 +1,15 @@
 """MiniLibX (graphical window) display of the maze."""
 from typing import Callable
-from mlx import Mlx
 from mlx_utils import Key
 from typedefs import Point
 from .display import Display
 from time import monotonic
+from ansi_code import get_error
+try:
+    from mlx import Mlx
+except ImportError as e:
+    print(get_error(f"Error: {e}"))
+    exit()
 
 
 class MlxDisplay(Display):
