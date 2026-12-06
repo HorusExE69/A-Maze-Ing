@@ -21,7 +21,7 @@ clean:
 	@find . -type f -name "*.pyc" -delete
 
 f8:
-	@$(NORM) .
+	@$(NORM) --exclude .venv .
 
 lint: f8
 	@$(TYPE_CHECK) . $(TC_FLAGS)
