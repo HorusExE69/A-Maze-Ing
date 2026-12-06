@@ -1,4 +1,4 @@
-NORM = flake8
+NORM = flake8 --exclude .venv .
 TYPE_CHECK = mypy
 TC_FLAGS = --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
 SCRIPT = a_maze_ing.py
