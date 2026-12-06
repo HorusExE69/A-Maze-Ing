@@ -31,12 +31,15 @@ make lint         # flake8 + mypy
 make clean        # remove caches
 ```
 
-Run manually:
+Run manually (the configuration file is the only argument):
 
 ```bash
-python3 a_maze_ing.py config.txt          # terminal display
-python3 a_maze_ing.py config.txt mlx      # MiniLibX window
+python3 a_maze_ing.py config.txt
 ```
+
+The display is chosen with the `DISPLAY` key of the configuration file:
+`DISPLAY=TERM` for the terminal, `DISPLAY=MLX` for the MiniLibX window. Any
+other value prints a warning and falls back to the terminal.
 
 **Terminal display**: a menu lets you regenerate the maze, show/hide the
 shortest path, change the colours of the walls, of the "42" and of the path,
@@ -63,6 +66,7 @@ One `KEY=VALUE` per line, lines starting with `#` are ignored, spaces around
 | `OUTPUT_FILE` | yes       | Output file (≠ config file)       | `OUTPUT_FILE=maze.txt` |
 | `PERFECT`     | yes       | `True` or `False`                 | `PERFECT=True`    |
 | `SEED`        | no        | Integer seed, for reproducibility | `SEED=42`         |
+| `DISPLAY`     | no        | `TERM` (default) or `MLX`         | `DISPLAY=MLX`     |
 
 Any error (missing file, unknown or duplicate key, invalid value, entry/exit
 out of the maze or on the "42", ...) is reported with a clear message. If the
@@ -74,6 +78,20 @@ printed.
 One hex digit per cell, row by row (bit 0 = North, 1 = East, 2 = South,
 3 = West; a set bit means a closed wall). Then an empty line, the entry, the
 exit and the shortest path as `N`/`E`/`S`/`W` letters.
+
+### Checking a maze
+
+The output file can be checked with the `maze_analyzer.py` script provided
+with the subject:
+
+```bash
+python3 maze_analyzer.py maze.txt                     # coherence + mode
+python3 maze_analyzer.py maze.txt --max-dead-ends 0   # no-dead-end bonus
+```
+
+On 171 random mazes (sizes from 2x2 to 45x35, random entry/exit and seeds),
+every `PERFECT=True` maze is reported as a *perfect maze*, and every
+`PERFECT=False` maze as *Pac-Man-usable* with no real dead end (bonus grade).
 
 ## Maze generation algorithm
 
@@ -124,7 +142,8 @@ from maze import MazeGenerator
 motif = ["#.#.###", "#.#...#", "###.###", "..#.#..", "..#.###"]
 
 gen = MazeGenerator()
-gen.custom_config(width=30, height=20, seed=4, perfect=True)
+gen.custom_config(width=30, height=20, entry="0,0", exit="29,19",
+                  seed=4, perfect=True, output_file="maze.txt")
 gen.grid_gen(motif)
 gen.check_entry_exit()
 gen.path_gen()
@@ -141,6 +160,9 @@ solution_directions = gen.write_eof()  # N/E/S/W path string; appends metadata
 - **Custom parameters**: `custom_config(**kwargs)` accepts configuration keys
   such as `width`, `height`, `seed`, `entry`, `exit`, `perfect` and
   `output_file`. Values are validated using the same rules as the config file.
+  Keys that are not given keep their current value: when you change the size,
+  also give `entry` and `exit`, since the default exit is the corner of a
+  50x50 maze.
 - **Structure**: `gen.grid` returns a defensive copy of the grid. Each cell is
   an integer bitmask for closed walls: north=1, east=2, south=4, west=8.
 - **Solution**: `gen.path` returns a defensive copy of the solution as
@@ -154,7 +176,17 @@ For a non-perfect maze, set `perfect=False`, call `braid()` after `path_gen()`,
 and then call `solve()` to compute the shortest solution with BFS.
 
 The convenience function `generate_maze(config_file, reset_seed, overrides)`
-is also available from `maze.generation`.
+(importable from `maze`) runs all these steps from a configuration file.
+
+## Advanced features
+
+- **Two displays**: terminal (ANSI colours) and MiniLibX window, chosen with
+  the `DISPLAY` key.
+- **No dead end** in `PERFECT=False` mode besides the cells enclosed by the
+  "42" (the no-dead-end bonus, checked with `maze_analyzer.py`).
+- **Terminal menu extras**: change the path colour, regenerate with a custom
+  configuration typed at runtime, and write the displayed maze to a file.
+- **Custom configuration from code**: `custom_config()` / `reset_config()`.
 
 ## Team and project management
 
@@ -183,5 +215,6 @@ is also available from `maze.generation`.
 - MiniLibX manual pages shipped with the `mlx` package (`mlx/docs`)
 - [Python `collections.deque`](https://docs.python.org/3/library/collections.html#collections.deque)
 
-**Use of AI**: AI assistants were used for generate this README, for explain the MLX functioning and to resolve a driver bug
-We also use it a little bit for some of the docstring
+**Use of AI**: AI assistants were used to generate this README, to explain how
+the MiniLibX works and to solve a graphics driver bug. We also used it a little
+for some of the docstrings.
