@@ -6,6 +6,7 @@ from ansi_code import get_error
 from maze import generate_maze
 from display import TerminalDisplay, MlxDisplay
 from typedefs import Point
+from maze import MazeGenerator
 
 
 class UsageError(Exception):
@@ -20,7 +21,14 @@ class UsageError(Exception):
 
 def load_maze(reset_seed: int) -> tuple[str, Point, Point, list[Point], str]:
     """Generate a maze and return the data needed by MlxDisplay."""
+    maze: MazeGenerator
+    motif_coords: list[Point]
+    path_str: str
     maze, motif_coords, path_str = generate_maze(argv[1], reset_seed)
+    sx: int
+    sy: int
+    ex: int
+    ey: int
     sy, sx = maze.get_start_pos
     ey, ex = maze.get_end_pos
     return maze.get_file, (sx, sy), (ex, ey), motif_coords, path_str
@@ -36,8 +44,10 @@ def main() -> None:
         raise UsageError()
 
     with open(argv[1], "r") as config_file:
-        tmp_width = 0
-        tmp_height = 0
+        tmp_width: int = 0
+        tmp_height: int = 0
+        key: str
+        value: str
         for line in config_file:
             line = line.strip()
 
@@ -55,6 +65,11 @@ def main() -> None:
                 tmp_height = int(value)
 
             if key == "DISPLAY" and value.lower() == "mlx":
+                filename: str
+                start: Point
+                end: Point
+                motif_coords: list[Point]
+                path_str: str
                 filename, start, end, motif_coords, path_str = load_maze(0)
 
                 if tmp_width > 400 or tmp_height > 400:
@@ -76,26 +91,31 @@ def main() -> None:
                 print(get_error(f"Invalid value for DISPLAY: '{value}'. "
                                 "Displaying in terminal by default."))
 
-    is_path_visible = True
-    wall_color = "black"
-    motif_color = "red"
-    path_color = "blue"
+    is_path_visible: bool = True
+    wall_color: str = "black"
+    motif_color: str = "red"
+    path_color: str = "blue"
 
     TerminalDisplay.print_welcome()
 
     # Generate the maze only once initially
+    maze: MazeGenerator
     maze, motif_coords, path_str = generate_maze(argv[1], 0)
 
     while True:
 
         # Rebuild the display using the existing maze
-        chars = TerminalDisplay.get_chars(
+        chars: dict[str, str] = TerminalDisplay.get_chars(
             is_path_visible, wall_color, motif_color, path_color
         )
 
+        sx: int
+        sy: int
+        ex: int
+        ey: int
         sy, sx = maze.get_start_pos
         ey, ex = maze.get_end_pos
-        displayer = TerminalDisplay(
+        displayer: TerminalDisplay = TerminalDisplay(
             maze.get_file,
             (sx, sy),
             (ex, ey),
@@ -103,10 +123,11 @@ def main() -> None:
             path_str,
             chars,
         )
-        str_map = displayer.print_map()
+        str_map: list[str] = displayer.print_map()
 
         sleep(1)
 
+        action: str
         action, is_path_visible, wall_color, motif_color, path_color = (
             TerminalDisplay.parse_menu(
                 is_path_visible, wall_color, motif_color, path_color
@@ -128,7 +149,7 @@ def main() -> None:
                 f.write(TerminalDisplay.clean(str_map))
 
         elif action == "custom":
-            overrides = TerminalDisplay.ask_custom_config(maze)
+            overrides: dict[str, str] = TerminalDisplay.ask_custom_config(maze)
             try:
                 maze, motif_coords, path_str = generate_maze(
                     argv[1], 1, overrides
@@ -144,11 +165,11 @@ if __name__ == "__main__":
 
     except UsageError as e:
         TerminalDisplay.print_error(e)
-        exit()
+        exit(1)
 
     except (OSError, ValueError) as e:
         TerminalDisplay.print_error(f"Error: {e}")
-        exit()
+        exit(1)
 
     except (EOFError, KeyboardInterrupt):
         TerminalDisplay.print_interrupt()
@@ -156,4 +177,4 @@ if __name__ == "__main__":
 
     except Exception as e:
         TerminalDisplay.print_error(e)
-        exit()
+        exit(1)

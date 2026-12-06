@@ -30,7 +30,7 @@ class TerminalDisplay(Display):
 
     def print_map(self) -> list[str]:
         """Print the maze row by row and return the rows."""
-        rowed_map = self.get_map()
+        rowed_map: list[str] = self.get_map()
 
         for row in rowed_map:
             print(row)
@@ -83,7 +83,7 @@ class TerminalDisplay(Display):
             path_color: Current path colour.
         """
 
-        txt = get_ansi(
+        txt: str = get_ansi(
             "\nNow that the maze just displays, "
             "you can choose further options:\n",
             "bold", "underline", "magenta"
@@ -145,7 +145,9 @@ class TerminalDisplay(Display):
             print(get_ansi(f"{index} - {color}", color))
 
         while True:
-            choice = input(get_ansi("\nChoose a color: ", "blue")).strip()
+            choice: str = input(
+                get_ansi("\nChoose a color: ", "blue")
+            ).strip()
 
             if choice.isdigit():
                 index = int(choice) - 1
@@ -168,8 +170,8 @@ class TerminalDisplay(Display):
         Returns:
             The keys the user filled in, with their new values.
         """
-        start = maze.get_start_pos
-        fields = [
+        start: list[int] = maze.get_start_pos
+        fields: list[tuple[str, str, str]] = [
             ("WIDTH", "Width", str(maze.get_width)),
             ("HEIGHT", "Height", str(maze.get_height)),
             ("ENTRY", "Entry (x,y)", f"{start[1]},{start[0]}"),
@@ -182,7 +184,9 @@ class TerminalDisplay(Display):
                        "bold", "cyan"))
         overrides: dict[str, str] = {}
         for key, label, current in fields:
-            value = input(get_ansi(f"{label} [{current}]: ", "blue")).strip()
+            value: str = input(
+                get_ansi(f"{label} [{current}]: ", "blue")
+            ).strip()
             if value:
                 overrides[key] = value
         return overrides
@@ -211,7 +215,7 @@ class TerminalDisplay(Display):
                 is_path_visible, wall_color, motif_color, path_color
             )
 
-            choice = input(
+            choice: str = input(
                 get_ansi("Which choice have you made?\t\t", "blue")
             ).strip()
 
@@ -310,8 +314,8 @@ class TerminalDisplay(Display):
         """
         clean_map: list[str] = []
         for row in str_map:
-            clean_row = ""
-            splitted_row = row.split(get_ansi(""))
+            clean_row: str = ""
+            splitted_row: list[str] = row.split(get_ansi(""))
             for char in splitted_row:
                 if "@" in char:
                     clean_row += "@"

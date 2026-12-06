@@ -40,14 +40,14 @@ class Display:
             path: Shortest path as N/E/S/W letters.
             chars: Characters used to draw each kind of cell.
         """
-        self.filename = filename
-        self.start = start
-        self.end = end
-        self.motif_coords = motif_coords
+        self.filename: str = filename
+        self.start: Point | list[int] = start
+        self.end: Point | list[int] = end
+        self.motif_coords: list[Point] = motif_coords
         self.hints: list[list[Cell]] = []
         self.grid: Grid = []
-        self.path = path
-        self.chars = chars
+        self.path: str = path
+        self.chars: dict[str, str] = chars
 
     @property
     def width(self) -> int:
@@ -68,7 +68,7 @@ class Display:
     @staticmethod
     def parse_hex(nb: str) -> Cell:
         """Convert a hexadecimal character into wall directions."""
-        value = int(nb, 16)
+        value: int = int(nb, 16)
 
         if not 0 <= value <= 15:
             raise ValueError(get_error(f"Invalid hexadecimal value: {nb}"))
@@ -89,7 +89,7 @@ class Display:
                     continue
 
                 try:
-                    row = [self.parse_hex(c) for c in line]
+                    row: list[Cell] = [self.parse_hex(c) for c in line]
                 except ValueError as error:
                     raise ValueError(
                         get_error(f"Invalid seed at line {line_number}"
@@ -107,18 +107,19 @@ class Display:
 
     def validate_hints(self) -> None:
         """Check consistency between neighboring cells."""
-        height = len(self.hints)
-        width = len(self.hints[0])
+        height: int = len(self.hints)
+        width: int = len(self.hints[0])
 
         for y, row in enumerate(self.hints):
             for x, hint in enumerate(row):
                 for direction, (dx, dy) in OFFSETS.items():
-                    nx, ny = x + dx, y + dy
+                    nx: int = x + dx
+                    ny: int = y + dy
 
                     if not (0 <= nx < width and 0 <= ny < height):
                         continue
 
-                    opposite = OPPOSITE[direction]
+                    opposite: str = OPPOSITE[direction]
 
                     if hint[direction] != self.hints[ny][nx][opposite]:
                         raise ValueError(
@@ -129,6 +130,8 @@ class Display:
 
     def validate_point(self, point: Point | list[int]) -> None:
         """Check whether a point belongs to the maze."""
+        x: int
+        y: int
         x, y = point
 
         if not (0 <= y < len(self.hints) and 0 <= x < len(self.hints[y])):
@@ -137,7 +140,8 @@ class Display:
     def is_surrounded_by_walls(self, x: int, y: int) -> bool:
         """Check if a cell is surrounded by walls."""
         for dx, dy in NEIGHBORS:
-            nx, ny = x + dx, y + dy
+            nx: int = x + dx
+            ny: int = y + dy
 
             if not (0 <= ny < len(self.grid) and 0 <= nx < len(self.grid[ny])):
                 return False
@@ -149,7 +153,8 @@ class Display:
 
     def init_displayed_map(self) -> None:
         """Initialize the display grid and place start/end."""
-        width, height = self.width, self.height
+        width: int = self.width
+        height: int = self.height
 
         self.grid = [
             [self.chars["BORDER_CHAR"]] * width
@@ -163,6 +168,10 @@ class Display:
         self.validate_point(self.start)
         self.validate_point(self.end)
 
+        sx: int
+        sy: int
+        ex: int
+        ey: int
         sx, sy = to_grid(*self.start)
         ex, ey = to_grid(*self.end)
 
@@ -171,6 +180,8 @@ class Display:
 
     def fill_map(self) -> None:
         """Fill the grid with the parsed seed."""
+        cx: int
+        cy: int
         for y, row in enumerate(self.hints):
             for x, hint in enumerate(row):
                 cx, cy = to_grid(x, y)
@@ -192,6 +203,10 @@ class Display:
 
     def draw_path(self) -> None:
         """Draw the maze solution."""
+        x: int
+        y: int
+        new_x: int
+        new_y: int
         x, y = self.start
         new_x, new_y = to_grid(x, y)
         for char in self.path:
@@ -212,10 +227,13 @@ class Display:
         for x, y in self.motif_coords:
             self.validate_point((x, y))
 
+            cx: int
+            cy: int
             cx, cy = to_grid(x, y)
 
             for dx, dy in AROUND:
-                nx, ny = cx + dx, cy + dy
+                nx: int = cx + dx
+                ny: int = cy + dy
 
                 if not (0 <= ny < len(self.grid) and
                         0 <= nx < len(self.grid[ny])):

@@ -1,4 +1,6 @@
 """Type aliases shared by the maze generator and the displays."""
-Cell = dict[str, bool]
-Grid = list[list[str]]
-Point = tuple[int, int]
+from typing import TypeAlias
+
+Cell: TypeAlias = dict[str, bool]
+Grid: TypeAlias = list[list[str]]
+Point: TypeAlias = tuple[int, int]

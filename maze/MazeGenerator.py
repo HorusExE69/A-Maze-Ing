@@ -19,7 +19,9 @@ class MazeGenerator:
     output file use x,y.
     """
 
-    DIRECTIONS = ((-1, 0, 1, 4), (0, 1, 2, 8), (1, 0, 4, 1), (0, -1, 8, 2))
+    DIRECTIONS: tuple[tuple[int, int, int, int], ...] = (
+        (-1, 0, 1, 4), (0, 1, 2, 8), (1, 0, 4, 1), (0, -1, 8, 2)
+    )
     MANDATORY_KEYS: set[str] = {
         "WIDTH",
         "HEIGHT",
@@ -61,14 +63,14 @@ class MazeGenerator:
         Args:
             motif: Pattern rows, '#' for a closed cell.
         """
-        m_w = len(motif[0])
-        m_h = len(motif)
+        m_w: int = len(motif[0])
+        m_h: int = len(motif)
 
         self.__grid = [
             [15 for _ in range(self.__width)] for _ in range(self.__height)
         ]
-        d_x = self.__width // 2 - (len(motif[0]) // 2)
-        d_y = self.__height // 2 - (len(motif) // 2)
+        d_x: int = self.__width // 2 - (len(motif[0]) // 2)
+        d_y: int = self.__height // 2 - (len(motif) // 2)
 
         if (
             d_x < 1
@@ -89,7 +91,7 @@ class MazeGenerator:
 
     def entry_and_exit(self) -> None:
         """Pick a random entry and exit, outside the "42"."""
-        stop = False
+        stop: bool = False
 
         while not stop:
             self.__entry = [
@@ -139,10 +141,10 @@ class MazeGenerator:
             f.write(f"{self.__entry[1]},{self.__entry[0]}\n")
             f.write(f"{self.__end[1]},{self.__end[0]}\n")
 
-            path_str = ""
+            path_str: str = ""
             for i in range(len(self.__path) - 1):
-                dl = self.__path[i + 1][0] - self.__path[i][0]
-                dc = self.__path[i + 1][1] - self.__path[i][1]
+                dl: int = self.__path[i + 1][0] - self.__path[i][0]
+                dc: int = self.__path[i + 1][1] - self.__path[i][1]
                 if dl == -1:
                     path_str += "N"
                 elif dl == 1:
@@ -165,7 +167,7 @@ class MazeGenerator:
             seed(self.__seed)
 
         while stack:
-            head = stack[-1]
+            head: list[int] = stack[-1]
 
             if head == self.__end:
                 self.__path = [list(pos) for pos in stack]
@@ -173,8 +175,8 @@ class MazeGenerator:
             neighbors: list[list[int]] = []
 
             for dl, dc, bit, bit_opp in MazeGenerator.DIRECTIONS:
-                row = head[0] + dl
-                col = head[1] + dc
+                row: int = head[0] + dl
+                col: int = head[1] + dc
                 if (
                     0 <= row < self.__height
                     and 0 <= col < self.__width
@@ -211,23 +213,25 @@ class MazeGenerator:
             raise ValueError(f"Unknown configuration key: {key}")
 
         if key == "WIDTH":
-            width = int(value)
+            width: int = int(value)
             if width <= 0:
                 raise ValueError(get_error("Width must be a positive integer"))
             self.__width = width
         elif key == "HEIGHT":
-            height = int(value)
+            height: int = int(value)
             if height <= 0:
                 raise ValueError(
                     get_error("Height must be a positive integer")
                 )
             self.__height = height
         elif key == "ENTRY":
-            values = value.split(",")
+            values: list[str] = value.split(",")
             if len(values) != 2:
                 raise ValueError(
                     get_error("Entry must be in the format 'ENTRY=x,y'")
                 )
+            x: str
+            y: str
             x, y = (item.strip() for item in values)
             self.__entry = [int(y), int(x)]
         elif key == "EXIT":
@@ -242,7 +246,7 @@ class MazeGenerator:
             if self.__config_path is not None and realpath(value) == realpath(
                 self.__config_path
             ):
-                message = (
+                message: str = (
                     "Output file cannot be the same as the configuration file"
                 )
                 raise ValueError(get_error(message))
@@ -268,6 +272,8 @@ class MazeGenerator:
         self.__config_path = filename
         self.__file_config = {}
         seen: set[str] = set()
+        key: str
+        value: str
 
         with open(filename, "r", encoding="utf-8") as f:
             for line in f:
@@ -296,7 +302,7 @@ class MazeGenerator:
                 self.__set_option(key, value)
                 self.__file_config[key] = value
 
-        missing = sorted(MazeGenerator.MANDATORY_KEYS - seen)
+        missing: list[str] = sorted(MazeGenerator.MANDATORY_KEYS - seen)
         if missing:
             raise ValueError(
                 get_error("Missing configuration keys: " + ", ".join(missing))
@@ -369,7 +375,7 @@ class MazeGenerator:
 
     def __is_dead_end(self, r: int, c: int) -> bool:
         """Return True if the cell has exactly 3 closed walls."""
-        value = self.__grid[r][c]
+        value: int = self.__grid[r][c]
         return value != -1 and bin(value).count("1") == 3
 
     def __is_open_square(self, r: int, c: int) -> bool:
@@ -428,8 +434,8 @@ class MazeGenerator:
                 other_neighbors: list[tuple[int, int, int, int]] = []
 
                 for dl, dc, bit, bit_opp in MazeGenerator.DIRECTIONS:
-                    row = r + dl
-                    col = c + dc
+                    row: int = r + dl
+                    col: int = c + dc
                     if not (
                         0 <= row < self.__height and 0 <= col < self.__width
                     ):
@@ -439,7 +445,9 @@ class MazeGenerator:
                     if not (self.__grid[r][c] & bit):
                         continue
 
-                    candidate = (row, col, bit, bit_opp)
+                    candidate: tuple[int, int, int, int] = (
+                        row, col, bit, bit_opp
+                    )
                     if self.__is_dead_end(row, col):
                         dead_neighbors.append(candidate)
                     else:
@@ -447,7 +455,9 @@ class MazeGenerator:
 
                 shuffle(dead_neighbors)
                 shuffle(other_neighbors)
-                candidates = dead_neighbors + other_neighbors
+                candidates: list[tuple[int, int, int, int]] = (
+                    dead_neighbors + other_neighbors
+                )
 
                 for row, col, bit, bit_opp in candidates:
                     self.__grid[r][c] &= ~bit
@@ -463,6 +473,12 @@ class MazeGenerator:
 
     def solve(self) -> None:
         """Find the shortest entry-to-exit path (BFS) and store it."""
+        ex: int
+        ey: int
+        end_r: int
+        end_c: int
+        cr: int
+        cc: int
         ex, ey = self.__entry
         end_r, end_c = self.__end
         end: tuple[int, int] = (end_r, end_c)
@@ -473,7 +489,7 @@ class MazeGenerator:
         }
 
         while queue:
-            current = queue.popleft()
+            current: tuple[int, int] = queue.popleft()
             cr, cc = current
 
             if current == end:
@@ -487,8 +503,8 @@ class MazeGenerator:
                 return
 
             for dl, dc, bit, _ in MazeGenerator.DIRECTIONS:
-                row = cr + dl
-                col = cc + dc
+                row: int = cr + dl
+                col: int = cc + dc
                 if (
                     0 <= row < self.__height
                     and 0 <= col < self.__width

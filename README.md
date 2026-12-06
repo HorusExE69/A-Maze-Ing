@@ -215,6 +215,6 @@ The convenience function `generate_maze(config_file, reset_seed, overrides)`
 - MiniLibX manual pages shipped with the `mlx` package (`mlx/docs`)
 - [Python `collections.deque`](https://docs.python.org/3/library/collections.html#collections.deque)
 
-**Use of AI**: AI assistants were used to generate this README, to explain how
+**Use of AI**: AI assistants were used to generate this README and the LICENCE, to explain how
 the MiniLibX works and to solve a graphics driver bug. We also used it a little
 for some of the docstrings.

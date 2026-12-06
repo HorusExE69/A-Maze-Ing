@@ -18,7 +18,7 @@ def generate_maze(
         The generator, the "42" coordinates (x, y) and the path letters.
     """
 
-    motif = [
+    motif: list[str] = [
         "#.#.###",
         "#.#...#",
         "###.###",
@@ -26,7 +26,7 @@ def generate_maze(
         "..#.###"
     ]
 
-    maze = MazeGenerator()
+    maze: MazeGenerator = MazeGenerator()
     maze.parse_config(config_file)
     if overrides:
         maze.custom_config(**overrides)
@@ -35,7 +35,7 @@ def generate_maze(
     maze.grid_gen(motif)
     maze.check_entry_exit()
 
-    motif_coords = maze.get_motif_coords
+    motif_coords: list[tuple[int, int]] = maze.get_motif_coords
 
     maze.path_gen()
 
@@ -46,6 +46,6 @@ def generate_maze(
     maze.close_motif()
     maze.write_in_file()
 
-    path_str = maze.write_eof()
+    path_str: str = maze.write_eof()
 
     return maze, motif_coords, path_str
