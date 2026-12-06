@@ -131,15 +131,16 @@ if __name__ == "__main__":
 
     except UsageError as e:
         TerminalDisplay.print_error(e)
-        exit(1)
+        exit()
 
     except (OSError, ValueError) as e:
         TerminalDisplay.print_error(f"Error: {e}")
-        exit(1)
+        exit()
 
     except (EOFError, KeyboardInterrupt):
         TerminalDisplay.print_interrupt()
+        exit()
 
     except Exception as e:
         TerminalDisplay.print_error(e)
-        exit(1)
+        exit()
