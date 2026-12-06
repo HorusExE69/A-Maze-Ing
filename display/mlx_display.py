@@ -8,7 +8,7 @@ from ansi_code import get_error
 try:
     from mlx import Mlx
 except ImportError as e:
-    print(get_error(f"Error: {e}"))
+    print(get_error(f"Error: {e}.\nTry `make install`."))
     exit()
 
 
