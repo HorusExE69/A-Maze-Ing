@@ -59,6 +59,7 @@ def main() -> None:
                     {},
                     regenerate=lambda: load_maze(1),
                 ).run()
+                print(get_error("The program stopped."))
                 return
             if key == "DISPLAY" and value.lower() != "term":
                 print(get_error(f"Invalid value for DISPLAY: '{value}'. "
