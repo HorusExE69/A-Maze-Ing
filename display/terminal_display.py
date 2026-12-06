@@ -34,7 +34,7 @@ class TerminalDisplay(Display):
 
         for row in rowed_map:
             print(row)
-            sleep(0.05)
+            sleep(3 / len(rowed_map))
 
         return (rowed_map)
 
