@@ -36,6 +36,8 @@ def main() -> None:
         raise UsageError()
 
     with open(argv[1], "r") as config_file:
+        tmp_width = 0
+        tmp_height = 0
         for line in config_file:
             line = line.strip()
 
@@ -47,8 +49,17 @@ def main() -> None:
             key = key.strip()
             value = value.strip()
 
+            if key == "WIDTH":
+                tmp_width = int(value)
+            if key == "HEIGHT":
+                tmp_height = int(value)
+
             if key == "DISPLAY" and value.lower() == "mlx":
                 filename, start, end, motif_coords, path_str = load_maze(0)
+
+                if tmp_width > 400 or tmp_height > 400:
+                    raise ValueError("Maze size is too high for"
+                                     " a good display.")
 
                 MlxDisplay(
                     filename,
