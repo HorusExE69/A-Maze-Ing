@@ -95,6 +95,8 @@ class MlxDisplay(Display):
         self.dirty = False
         self.last_draw = 0.0
 
+        self.menu_pending = True
+
     def load(self) -> None:
         """Read the maze file, then compute the cell size and the image."""
         self.parse_file()
@@ -197,7 +199,7 @@ class MlxDisplay(Display):
         text_y = off_y + self.img_height + 20
         self.mlx.mlx_string_put(
             self.mlx_ptr, self.win, off_x, text_y, self.TEXT_COLOR,
-            "[R] Regenerate [P] Show/Hide path [C] Wall colour   "
+            "[R] Regenerate [P] Show/Hide path [C] Wall colour "
             "[M] 42 Colour [Q] Quit"
         )
 
@@ -240,6 +242,7 @@ class MlxDisplay(Display):
     def on_expose(self, param: object) -> None:
         """Put the image back when the window has been hidden."""
         self.show()
+        self.menu_pending = True
 
     def on_loop(self, param: object) -> None:
         """Redraw if something changed, at most every MIN_REDRAW_DELAY."""
@@ -248,6 +251,10 @@ class MlxDisplay(Display):
             self.dirty = False
             self.last_draw = monotonic()
             self.refresh()
+        if (self.menu_pending and monotonic() -
+                self.last_draw >= self.MIN_REDRAW_DELAY):
+            self.menu_pending = False
+            self.show_menu()
 
     def close(self, param: object = None) -> None:
         """Leave the MiniLibX loop (window close button)."""
@@ -257,7 +264,7 @@ class MlxDisplay(Display):
         """Draw the maze, start the MiniLibX loop, then free the resources."""
         self.load()
         self.refresh()
-        self.show_menu()
+        self.last_draw = monotonic()
         self.mlx.mlx_key_hook(self.win, self.on_key, None)
         self.mlx.mlx_expose_hook(self.win, self.on_expose, None)
         self.mlx.mlx_loop_hook(self.mlx_ptr, self.on_loop, None)
