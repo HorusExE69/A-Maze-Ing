@@ -167,7 +167,7 @@ class Display:
         ex, ey = to_grid(*self.end)
 
         self.grid[sy][sx] = self.chars["START_CHAR"]
-        self.grid[ex][ey] = self.chars["END_CHAR"]
+        self.grid[ey][ex] = self.chars["END_CHAR"]
 
     def fill_map(self) -> None:
         """Fill the grid with the parsed seed."""

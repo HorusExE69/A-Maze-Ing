@@ -82,10 +82,12 @@ def main() -> None:
             is_path_visible, wall_color, motif_color, path_color
         )
 
+        sy, sx = maze.get_start_pos
+        ey, ex = maze.get_end_pos
         displayer = TerminalDisplay(
             maze.get_file,
-            maze.get_start_pos,
-            maze.get_end_pos,
+            (sx, sy),
+            (ex, ey),
             motif_coords,
             path_str,
             chars,
