@@ -32,21 +32,8 @@ def main() -> None:
     Raises:
         UsageError: If the number of arguments is wrong.
     """
-    if len(argv) not in (2, 3):
+    if len(argv) != 2:
         raise UsageError()
-
-    if len(argv) == 3 and argv[2] == "mlx":
-        filename, start, end, motif_coords, path_str = load_maze(0)
-        MlxDisplay(
-            filename,
-            start,
-            end,
-            motif_coords,
-            path_str,
-            {},
-            regenerate=lambda: load_maze(1),
-        ).run()
-        return
 
     with open(argv[1], "r") as config_file:
         for line in config_file:
@@ -73,6 +60,9 @@ def main() -> None:
                     regenerate=lambda: load_maze(1),
                 ).run()
                 return
+            if key == "DISPLAY" and value.lower() != "term":
+                print(get_error(f"Invalid value for DISPLAY: '{value}'. "
+                                "Displaying in terminal by default."))
 
     is_path_visible = True
     wall_color = "black"
