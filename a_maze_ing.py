@@ -137,7 +137,7 @@ if __name__ == "__main__":
         TerminalDisplay.print_error(f"Error: {e}")
         exit(1)
 
-    except KeyboardInterrupt:
+    except (EOFError, KeyboardInterrupt):
         TerminalDisplay.print_interrupt()
 
     except Exception as e:
